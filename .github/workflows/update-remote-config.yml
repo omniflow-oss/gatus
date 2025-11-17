@@ -1,0 +1,46 @@
+name: Update remote config
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "config.yaml"
+
+jobs:
+  sync-config:
+    name: Sync config.yaml to remote
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ensure remote directory exists
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.REMOTE_SSH_HOST }}
+          username: ${{ secrets.REMOTE_SSH_USER }}
+          password: ${{ secrets.REMOTE_SSH_PASSWORD }}
+          script: |
+            mkdir -p ~/gatus/config
+
+      - name: Copy config.yaml to remote
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.REMOTE_SSH_HOST }}
+          username: ${{ secrets.REMOTE_SSH_USER }}
+          password: ${{ secrets.REMOTE_SSH_PASSWORD }}
+          source: "config.yaml"
+          target: "~/gatus/config/"
+          overwrite: true
+
+      - name: Restart docker-compose on remote
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.REMOTE_SSH_HOST }}
+          username: ${{ secrets.REMOTE_SSH_USER }}
+          password: ${{ secrets.REMOTE_SSH_PASSWORD }}
+          script: |
+            set -e
+            cd ~/gatus
+            # Try docker compose first, then docker-compose, fallback to up -d
+            (docker compose restart || docker-compose restart || docker compose up -d || docker-compose up -d)
