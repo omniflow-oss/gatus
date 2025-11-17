@@ -3,7 +3,7 @@ storage:
   path: /data/data.db
 
 endpoints:
-  - name: back-end
+  - name: backend
     group: core
     url: "https://example.org/"
     interval: 5m
